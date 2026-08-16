@@ -1,0 +1,24 @@
+# 依赖与构建产物
+node_modules/
+dist/
+target/
+
+# 旧的备份与杂项
+demo/
+picture/
+*.zip
+something.md
+something2.md
+
+# IDE
+.vscode/
+.idea/
+*.iml
+
+# 本地工具配置
+.claude/
+
+# 系统与日志
+.DS_Store
+Thumbs.db
+*.log

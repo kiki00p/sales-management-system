@@ -1,0 +1,117 @@
+/* ==========================================================================
+   全局主题：渐变活力风（Vibrant Gradient）
+   主色 #6366F1 · 渐变 #8B5CF6 → #EC4899
+   ========================================================================== */
+
+:root {
+  --primary: #6366F1;
+  --primary-light: #818CF8;
+  --primary-dark: #4F46E5;
+  --violet: #8B5CF6;
+  --pink: #EC4899;
+  --gradient-main: linear-gradient(135deg, #6366F1 0%, #8B5CF6 100%);
+  --gradient-vivid: linear-gradient(135deg, #8B5CF6 0%, #EC4899 100%);
+  --gradient-sidebar: linear-gradient(180deg, #3730A3 0%, #6D28D9 60%, #7C3AED 100%);
+  --bg-body: #F5F6FC;
+  --radius-card: 16px;
+  --shadow-card: 0 4px 24px rgba(79, 70, 229, 0.08);
+}
+
+body {
+  background: var(--bg-body);
+}
+
+/* ---------- 通用页面卡片容器 ---------- */
+.container {
+  background: #fff;
+  border-radius: var(--radius-card);
+  padding: 20px;
+  box-shadow: var(--shadow-card);
+}
+
+/* ---------- 搜索栏 ---------- */
+.search-bar {
+  margin-bottom: 20px;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.search-input {
+  width: 300px;
+}
+
+/* ---------- 主按钮：渐变 + 阴影 ---------- */
+.el-button--primary {
+  background: var(--gradient-main);
+  border-color: transparent;
+  box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+}
+.el-button--primary:hover,
+.el-button--primary:focus {
+  background: linear-gradient(135deg, #818CF8 0%, #A78BFA 100%);
+  border-color: transparent;
+}
+
+/* ---------- 输入框 / 选择器：圆角 ---------- */
+.el-input__wrapper,
+.el-textarea__inner,
+.el-select__wrapper {
+  border-radius: 10px !important;
+}
+.el-input__wrapper.is-focus {
+  box-shadow: 0 0 0 1px var(--primary) inset !important;
+}
+
+/* ---------- 弹窗 ---------- */
+.el-dialog {
+  border-radius: var(--radius-card);
+  overflow: hidden;
+  box-shadow: 0 20px 60px rgba(31, 27, 82, 0.25);
+}
+.el-dialog__header {
+  background: linear-gradient(135deg, #EEF2FF 0%, #FAE8FF 100%);
+  padding: 18px 20px;
+  margin-right: 0;
+}
+.el-dialog__title {
+  color: #4338CA;
+  font-weight: 600;
+}
+
+/* ---------- 表格 ---------- */
+.el-table {
+  border-radius: 12px;
+  overflow: hidden;
+}
+.el-table th.el-table__cell {
+  background: #F1F0FD !important;
+  color: #4338CA;
+  font-weight: 600;
+}
+.el-table--border .el-table__cell {
+  border-color: #EEF0FB;
+}
+
+/* ---------- 分页：靠右 ---------- */
+.el-pagination {
+  margin-top: 16px;
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* ---------- 标签 / 描述列表 ---------- */
+.el-tag {
+  border-radius: 6px;
+}
+.el-descriptions {
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+/* ---------- 复用工具类 ---------- */
+.gradient-text {
+  background: var(--gradient-vivid);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
