@@ -127,12 +127,21 @@ npm run serve
 
 ## 📸 项目截图
 
-<!-- TODO：在此处替换为你的实际截图 -->
-```
-（待补充：登录页截图）
-（待补充：数据统计页截图）
-（待补充：订单管理页截图）
-```
+### 数据统计
+
+![数据统计页，展示销售总额、订单和客户数量，以及四张销售分析图表](docs/screenshots/statistics.png)
+
+### 商品管理
+
+![商品管理页，展示商品图片、分类、库存和上下架状态](docs/screenshots/products.png)
+
+### 订单管理
+
+![订单详情，展示支付状态、订单状态、商品明细和金额](docs/screenshots/order-details.png)
+
+### 登录页
+
+![商品销售管理系统登录页](docs/screenshots/login.png)
 
 ## ❓ 常见问题
 
