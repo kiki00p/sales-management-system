@@ -12,6 +12,9 @@ public interface OrderMapper {
     @Select("SELECT * FROM `order` WHERE order_id = #{orderId}")
     Order getById(String orderId);
 
+    @Select("SELECT * FROM `order` WHERE order_id = #{orderId} FOR UPDATE")
+    Order getByIdForUpdate(String orderId);
+
     // 查询所有订单（支持模糊查询）
     @Select("<script>" +
             "SELECT * FROM `order` " +
@@ -72,9 +75,7 @@ public interface OrderMapper {
             "UPDATE `order` " +
             "<set>" +
             "<if test='customerId != null'>customer_id = #{customerId}, </if>" +
-            "<if test='userId != null'>user_id = #{userId}, </if>" +
             "<if test='orderTime != null'>order_time = #{orderTime}, </if>" +
-            "<if test='totalAmount != null'>total_amount = #{totalAmount}, </if>" +
             "<if test='payStatus != null'>pay_status = #{payStatus}, </if>" +
             "<if test='orderStatus != null'>order_status = #{orderStatus}, </if>" +
             "<if test='remark != null'>remark = #{remark}, </if>" +

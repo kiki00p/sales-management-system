@@ -7,20 +7,24 @@ import edu.zstu.domain.entity.Order;
 import edu.zstu.mapper.OrderMapper;
 import edu.zstu.service.OrderService;
 import org.springframework.web.bind.annotation.*;
-
+import edu.zstu.util.TokenUtil;
 import java.time.LocalDateTime;
 import java.util.List;
 
 @RestController
 @RequestMapping("/api/order")
 public class OrderController {
-    private final OrderMapper orderMapper;
-    private final OrderService orderService;
+private final OrderMapper orderMapper;
+private final OrderService orderService;
+private final TokenUtil tokenUtil;
 
-    public OrderController(OrderMapper orderMapper, OrderService orderService) {
-        this.orderMapper = orderMapper;
-        this.orderService = orderService;
-    }
+public OrderController(OrderMapper orderMapper,
+                       OrderService orderService,
+                       TokenUtil tokenUtil) {
+    this.orderMapper = orderMapper;
+    this.orderService = orderService;
+    this.tokenUtil = tokenUtil;
+}
 
     @GetMapping("/{orderId}")
     public Result<OrderDTO> getById(@PathVariable String orderId) {
@@ -41,10 +45,25 @@ public class OrderController {
         return Result.success(new PageResult<>(list, (long) total));
     }
 
-    @PostMapping
-    public Result<Void> add(@RequestBody OrderDTO orderDTO) {
-        return orderService.createOrder(orderDTO);
+@PostMapping
+public Result<Void> add(
+        @RequestBody OrderDTO orderDTO,
+        @RequestHeader("token") String token) {
+
+    // 从已经过认证的 Token 中获取用户 ID
+    Long userId = tokenUtil.getUserId(token);
+
+    // 检查是否成功获取
+    if (userId == null) {
+        return Result.error(401, "登录信息无效");
     }
+
+    // 使用当前登录用户的 ID 覆盖请求中的操作员 ID
+    orderDTO.setUserId(userId);
+
+    // 创建订单
+    return orderService.createOrder(orderDTO);
+}
 
     @PutMapping
     public Result<Void> update(@RequestBody Order order) {

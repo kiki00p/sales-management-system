@@ -69,9 +69,6 @@
             />
           </el-select>
         </el-form-item>
-        <el-form-item label="操作员ID" prop="userId">
-          <el-input v-model.number="formData.userId" type="number" placeholder="请输入操作员ID" />
-        </el-form-item>
         <el-form-item label="支付状态">
           <el-radio-group v-model="formData.payStatus">
             <el-radio :label="1">已支付</el-radio>
@@ -215,9 +212,7 @@ const detailData = reactive({
 const formData = reactive({
   orderId: '',
   customerId: '',
-  userId: null,
   orderTime: null,
-  totalAmount: null,
   payStatus: 0,
   orderStatus: 0,
   remark: '',
@@ -227,10 +222,6 @@ const formData = reactive({
 const formRules = {
   customerId: [
     { required: true, message: '请选择客户', trigger: 'change' }
-  ],
-  userId: [
-    { required: true, message: '请输入操作员ID', trigger: 'blur' },
-    { type: 'number', min: 1, message: '操作员ID必须大于0', trigger: 'blur' }
   ]
 }
 
@@ -350,9 +341,7 @@ const openAddModal = () => {
   isAdd.value = true
   formData.orderId = ''
   formData.customerId = ''
-  formData.userId = null
   formData.orderTime = null
-  formData.totalAmount = null
   formData.payStatus = 0
   formData.orderStatus = 0
   formData.remark = ''
@@ -367,9 +356,7 @@ const openEditModal = (row) => {
   isAdd.value = false
   formData.orderId = row.orderId
   formData.customerId = row.customerId
-  formData.userId = row.userId
   formData.orderTime = row.orderTime
-  formData.totalAmount = row.totalAmount
   formData.payStatus = row.payStatus
   formData.orderStatus = row.orderStatus
   formData.remark = row.remark || ''
@@ -381,17 +368,25 @@ const submitForm = () => {
   formRef.value.validate((valid) => {
     if (valid) {
       if (isAdd.value) {
+        if (formData.items.length === 0) {
+          alert('请至少选择一件商品')
+          return
+        }
+
+        if (formData.items.some(item => !item.productId)) {
+          alert('请选择每一行的商品')
+          return
+        }
+
         // 新增订单，提交包含商品列表的数据
         const submitData = {
           customerId: formData.customerId,
-          userId: formData.userId,
           payStatus: formData.payStatus,
           orderStatus: formData.orderStatus,
           remark: formData.remark,
           items: formData.items.map(item => ({
             productId: item.productId,
             productName: item.productName,
-            unitPrice: Number(item.unitPrice),
             quantity: Number(item.quantity)
           }))
         }
@@ -408,8 +403,6 @@ const submitForm = () => {
         const submitData = {
           orderId: formData.orderId,
           customerId: formData.customerId,
-          userId: formData.userId,
-          totalAmount: formData.totalAmount,
           payStatus: formData.payStatus,
           orderStatus: formData.orderStatus,
           remark: formData.remark

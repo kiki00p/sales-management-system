@@ -1,5 +1,6 @@
 package edu.zstu.service.impl;
 
+import edu.zstu.domain.entity.Product;
 import edu.zstu.dto.OrderDTO;
 import edu.zstu.domain.Result;
 import edu.zstu.domain.entity.Order;
@@ -18,6 +19,8 @@ import java.util.UUID;
 
 @Service
 public class OrderServiceImpl implements OrderService {
+    private static final int CANCELLED_STATUS = 4;
+
 
     private final OrderMapper orderMapper;
     private final OrderItemMapper orderItemMapper;
@@ -33,6 +36,9 @@ public class OrderServiceImpl implements OrderService {
     @Override
     @Transactional
     public Result<Void> createOrder(OrderDTO orderDTO) {
+        if (orderDTO.getItems() == null || orderDTO.getItems().isEmpty()) {
+       return Result.error("请至少选择一件商品");
+}
         String orderId = UUID.randomUUID().toString().replace("-", "");
         
         Order order = new Order();
@@ -49,9 +55,23 @@ public class OrderServiceImpl implements OrderService {
         BigDecimal totalAmount = BigDecimal.ZERO;
         if (orderDTO.getItems() != null && !orderDTO.getItems().isEmpty()) {
             for (OrderItem item : orderDTO.getItems()) {
+                Integer quantity = item.getQuantity();
+                if (quantity == null || quantity <= 0) {
+                    return Result.error("商品数量必须大于 0");
+                }
+
+                Product product = productMapper.getById(item.getProductId());
+                if (product == null) {
+                    return Result.error("商品不存在");
+                }
+
+                BigDecimal unitPrice = product.getPrice();
+                BigDecimal subtotal = unitPrice.multiply(BigDecimal.valueOf(quantity));
+
                 item.setOrderId(orderId);
-                item.setSubTotal(item.getUnitPrice().multiply(BigDecimal.valueOf(item.getQuantity())));
-                totalAmount = totalAmount.add(item.getSubTotal());
+                item.setUnitPrice(unitPrice);
+                item.setSubTotal(subtotal);
+                totalAmount = totalAmount.add(subtotal);
             }
         }
         order.setTotalAmount(totalAmount);
@@ -66,12 +86,8 @@ public class OrderServiceImpl implements OrderService {
                 orderItemMapper.insert(item);
             }
 
-            // 下单即扣减库存；某商品库存不足时抛出异常，事务回滚，订单不会落库
-            for (OrderItem item : orderDTO.getItems()) {
-                int result = productMapper.reduceStock(item.getProductId(), item.getQuantity(), LocalDateTime.now());
-                if (result <= 0) {
-                    throw new RuntimeException("商品[" + item.getProductName() + "]库存不足");
-                }
+            if (order.getOrderStatus() != CANCELLED_STATUS) {
+                deductStock(orderDTO.getItems());
             }
         }
 
@@ -106,14 +122,15 @@ public class OrderServiceImpl implements OrderService {
     @Override
     @Transactional
     public Result<Void> updateOrder(Order order) {
-        // 查询旧订单状态
-        Order oldOrder = orderMapper.getById(order.getOrderId());
+        // 锁住订单，避免并发编辑根据同一个旧状态重复增减库存。
+        Order oldOrder = orderMapper.getByIdForUpdate(order.getOrderId());
         if (oldOrder == null) {
             return Result.error("订单不存在");
         }
 
-        int oldStatus = oldOrder.getOrderStatus() != null ? oldOrder.getOrderStatus() : 0;
-        int newStatus = order.getOrderStatus() != null ? order.getOrderStatus() : oldStatus;
+        boolean wasCancelled = Integer.valueOf(CANCELLED_STATUS).equals(oldOrder.getOrderStatus());
+        boolean isCancelled = order.getOrderStatus() == null
+                ? wasCancelled : order.getOrderStatus() == CANCELLED_STATUS;
 
         order.setUpdateTime(LocalDateTime.now());
         int rows = orderMapper.update(order);
@@ -121,15 +138,26 @@ public class OrderServiceImpl implements OrderService {
             return Result.error("更新失败");
         }
 
-        // 订单状态：0待确认 1已确认 2已发货 3已完成 4已取消
-        // 库存在下单时已扣减（见 createOrder），这里只处理"订单取消时恢复库存"
-        if (newStatus == 4 && oldStatus != 4) {
+        if (wasCancelled != isCancelled) {
             List<OrderItem> items = orderItemMapper.listByOrderId(order.getOrderId());
-            for (OrderItem item : items) {
-                productMapper.increaseStock(item.getProductId(), item.getQuantity(), LocalDateTime.now());
+            if (isCancelled) {
+                for (OrderItem item : items) {
+                    productMapper.increaseStock(item.getProductId(), item.getQuantity(), LocalDateTime.now());
+                }
+            } else {
+                deductStock(items);
             }
         }
 
         return Result.success("更新成功", null);
+    }
+
+    private void deductStock(List<OrderItem> items) {
+        for (OrderItem item : items) {
+            int rows = productMapper.reduceStock(item.getProductId(), item.getQuantity(), LocalDateTime.now());
+            if (rows <= 0) {
+                throw new IllegalStateException("商品[" + item.getProductName() + "]库存不足");
+            }
+        }
     }
 }
